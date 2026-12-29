@@ -1,0 +1,10 @@
+#!/bin/sh
+MTD=$(grep '"reservearea"' /proc/mtd | cut -d: -f1)
+if [ -n "$MTD" ] && [ -e "/dev/$MTD" ]; then
+  MAGIC=$(dd if="/dev/$MTD" bs=4096 skip=76 count=1 2>/dev/null | hexdump -n 2 -e '2/1 "%02x"')
+  if [ "$MAGIC" = "1679" ]; then
+    dd if="/dev/$MTD" of=/lib/firmware/mediatek/mt7916_eeprom.bin bs=4096 skip=76 count=1 2>/dev/null
+    touch /tmp/.reload_mt7915e_eeprom
+  fi
+fi
+exit 0

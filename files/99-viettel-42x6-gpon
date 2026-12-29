@@ -1,0 +1,68 @@
+#!/bin/sh
+uci set network.globals.packet_steering='1'
+uci set network.lan.ipaddr='192.168.1.1'
+uci set network.lan.netmask='255.255.255.0'
+uci delete network.wan 2>/dev/null || true
+uci set network.wan=interface
+uci set network.wan.device='pon0.35'
+uci set network.wan.proto='pppoe'
+uci set network.wan.username='your_pppoe_username'
+uci set network.wan.password='your_pppoe_password'
+uci set network.wan.mtu='1492'
+uci set network.wan.ipv6='auto'
+uci set network.wan.auto='1'
+uci commit network
+
+uci set firewall.@defaults[0].flow_offloading='1'
+uci set firewall.@defaults[0].flow_offloading_hw='1'
+uci commit firewall
+
+SN="VTGR00000000"
+VID="VTGR"
+MTD=$(grep '"reservearea"' /proc/mtd | cut -d: -f1)
+if [ -n "$MTD" ] && [ -e "/dev/$MTD" ]; then
+  RAW_SN=$(dd if="/dev/$MTD" bs=1 skip=1311420 count=12 2>/dev/null | tr -cd 'A-Za-z0-9')
+  if [ ${#RAW_SN} -eq 12 ]; then
+    SN="$RAW_SN"
+    VID=$(printf "%.4s" "$SN")
+  fi
+fi
+
+cat > /etc/config/xpon << XEOF
+config pon-device 'pon0'
+	option device '0'
+	option netdev 'pon0'
+	option mode 'gpon'
+	option onu_type 'HGU'
+	option serial '$SN'
+	option vendor_id '$VID'
+	option password ''
+	option xgs_registration_id ''
+	option loid ''
+	option loid_password ''
+	option equipment_id 'vGP-42X6V1'
+	option hw_version 'VGP42X6M001'
+	option sw_version_0 '1.3.02.250508'
+	option sw_version_1 '1.3.02.250508'
+	option omcc_version '0xa0'
+	option olt_profile 'auto'
+	option olt_profile_force 'unspecified'
+	option veip_slot 'auto'
+	option omci_permissive '1'
+	option omci_fake '0'
+	option dying_gasp '1'
+	option olt_reboot '0'
+	option ctc_extension '0'
+	option reset_mib '0'
+	option diag_boot '1'
+	option diag_boot_monitor '1'
+	option diag_boot_buf_kb '256'
+
+config services 'pon0_services'
+	option device 'pon0'
+	option sync_ip_host '0'
+	option sync_iptv '0'
+	option sync_tr069 '0'
+XEOF
+chmod 600 /etc/config/xpon
+exit 0

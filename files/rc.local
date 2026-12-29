@@ -1,0 +1,67 @@
+(
+  sleep 8
+  /usr/sbin/xponctl apply >/dev/null 2>&1 || true
+
+  if [ -f /tmp/.reload_mt7915e_eeprom ]; then
+    rm -f /tmp/.reload_mt7915e_eeprom
+    wifi down >/dev/null 2>&1 || true
+    /etc/init.d/wpad stop >/dev/null 2>&1 || true
+    sleep 1
+    rmmod mt7915e >/dev/null 2>&1 || true
+    sleep 1
+    insmod /lib/modules/6.18.64/mt7915e.ko >/dev/null 2>&1 || true
+    sleep 2
+    /etc/init.d/wpad start >/dev/null 2>&1 || true
+    sleep 2
+  fi
+
+  if [ -f /etc/config/wireless ] && ! [ -f /etc/.wifi_inited ]; then
+    uci set wireless.radio0.disabled='0' 2>/dev/null || true
+    uci set wireless.radio0.country='US' 2>/dev/null || true
+    uci set wireless.radio0.channel='6' 2>/dev/null || true
+    uci set wireless.radio0.htmode='HE20' 2>/dev/null || true
+    uci set wireless.radio0.txpower='24' 2>/dev/null || true
+    uci set wireless.radio0.he_su_beamformer='0' 2>/dev/null || true
+    uci set wireless.radio0.he_mu_beamformer='0' 2>/dev/null || true
+    uci set wireless.default_radio0.disabled='0' 2>/dev/null || true
+    uci set wireless.default_radio0.ssid='OpenWrt-42X6-2G' 2>/dev/null || true
+    uci set wireless.default_radio0.encryption='psk2' 2>/dev/null || true
+    uci set wireless.default_radio0.key='12345678' 2>/dev/null || true
+    uci set wireless.default_radio0.disassoc_low_ack='0' 2>/dev/null || true
+
+    uci set wireless.radio1.disabled='0' 2>/dev/null || true
+    uci set wireless.radio1.country='US' 2>/dev/null || true
+    uci set wireless.radio1.channel='149' 2>/dev/null || true
+    uci set wireless.radio1.htmode='HE80' 2>/dev/null || true
+    uci set wireless.radio1.txpower='24' 2>/dev/null || true
+    uci set wireless.radio1.he_su_beamformer='0' 2>/dev/null || true
+    uci set wireless.radio1.he_mu_beamformer='0' 2>/dev/null || true
+    uci set wireless.default_radio1.disabled='0' 2>/dev/null || true
+    uci set wireless.default_radio1.ssid='OpenWrt-42X6-5G' 2>/dev/null || true
+    uci set wireless.default_radio1.encryption='psk2' 2>/dev/null || true
+    uci set wireless.default_radio1.key='12345678' 2>/dev/null || true
+    uci set wireless.default_radio1.disassoc_low_ack='0' 2>/dev/null || true
+
+    # Derive unique locally-administered 5 GHz BSSID from unit's eth0 MAC (no personal MAC hardcoded!)
+    ETH_MAC=$(cat /sys/class/net/eth0/address 2>/dev/null)
+    if [ -n "$ETH_MAC" ]; then
+      B1=$(echo "$ETH_MAC" | cut -d: -f1)
+      REST=$(echo "$ETH_MAC" | cut -d: -f2-5)
+      B6=$(echo "$ETH_MAC" | cut -d: -f6)
+      LA_B1=$(printf "%02x" $(( (0x$B1 | 0x02) & 0xfe )))
+      NEXT_B6=$(printf "%02x" $(( (0x$B6 + 5) & 0xff )))
+      uci set wireless.default_radio1.macaddr="${LA_B1}:${REST}:${NEXT_B6}" 2>/dev/null || true
+    fi
+
+    uci commit wireless 2>/dev/null || true
+    iw reg set US >/dev/null 2>&1 || true
+    wifi up >/dev/null 2>&1 || wifi reload >/dev/null 2>&1 || true
+    touch /etc/.wifi_inited
+  fi
+
+  sleep 10
+  /usr/sbin/tune-net-irq.sh >/dev/null 2>&1 || true
+  /etc/init.d/firewall reload >/dev/null 2>&1 || true
+  [ -x /etc/init.d/usteer ] && /etc/init.d/usteer reload >/dev/null 2>&1 || true
+) &
+exit 0
