@@ -20,7 +20,7 @@ Firmware OpenWrt (Linux `6.18.64`) hoàn chỉnh cho router quang **Viettel vGP-
 
 - **Sáng Wi-Fi 6 khoẻ ngay từ lần boot đầu tiên**: tự trích xuất 4096-byte Factory RF EEPROM từ `reservearea` (`0x4c000`) và nạp lại `mt7915e.ko` ngay trong lần khởi động đầu (+18~21 dB so với EEPROM mặc định, không cần reboot lần 2), tắt `eBF` tránh lỗi trượt Block-Ack trên iPhone và tự sinh BSSID riêng cho 5 GHz từ MAC máy.
 - **Bật sẵn Airoha Hardware PPE Flow Offloading (`flow_offloading_hw=1`)**: đẩy luồng NAT + PPPoE VLAN 35 xuống bằng phần cứng FoE (`16.896 entries`) của chip EN7523, giảm tải CPU gần như về `0%`.
-- **Tối ưu nhân RPS/RFS + IRQ Affinity + TCP PPPoE MTU Probing**: tích hợp sẵn `/usr/sbin/tune-net-irq.sh` và `/etc/sysctl.d/99-network-opt.conf` chia đều tải mạng/Wi-Fi lên 2 nhân ARM.
+- **Tối ưu nhân RPS/RFS + IRQ Affinity (chỉ Ethernet) + TCP PPPoE MTU Probing**: tích hợp sẵn `/usr/sbin/tune-net-irq.sh` và `/etc/sysctl.d/99-network-opt.conf` chia đều tải mạng/Wi-Fi lên 2 nhân ARM.
 - **Tự động bật `wan.auto='1'` ("Bring up on boot")**: người dùng vào LuCI chỉ cần điền tài khoản/mật khẩu PPPoE và bấm **Save & Apply** là router tự quay số ngay và tự kết nối lại sau mỗi lần mất điện.
 
 ---
@@ -34,7 +34,7 @@ Firmware OpenWrt (Linux `6.18.64`) hoàn chỉnh cho router quang **Viettel vGP-
 - **Wi-Fi 6 Dual-Band (`mt7915e` for MT7916AN)**:
   - Tự động trích xuất **4096-byte Factory RF EEPROM** từ `reservearea` (`/dev/mtd9` offset `0x4c000`, magic `0x7916`) và nạp ngay ở lần khởi động đầu.
   - `cfg80211.ko` biên dịch với `CONFIG_CFG80211_CERTIFICATION_ONUS=y` mở khoá sẵn băng tần **5 GHz** (`HE80`, kênh `149`, `24 dBm`).
-  - Wi-Fi mặc định: `OpenWrt-42X6-2G` / `OpenWrt-42X6-5G` (mật khẩu `12345678`, khuyến nghị đổi ngay sau khi cài).
+  - Wi-Fi mặc định: `OpenWrt-42X6-2G` / `OpenWrt-42X6-5G` (mật khẩu tạm `12345678`, mặc định **tắt** khi build từ `files/`; đổi mật khẩu rồi mới bật).
 - **Persistent Flash (`tclinux_slave` `/dev/mtd3`)**:
   - Phân vùng dành cho **Micron 256 MiB SPI-NAND** (`block 128 KiB`, `page 2048`, `OOB 128`) với `mtdsplit_fit` → `kernel` + `rootfs` (SquashFS) + `rootfs_data` (`/overlay` JFFS2 ~21.5 MiB).
 - **Hardware PPE Offload, Firewall & Switching**:
@@ -97,7 +97,7 @@ mtd write /tmp/fw.bin /dev/mtd3
 mtd verify /tmp/fw.bin /dev/mtd3
 reboot
 ```
-*(Đợi ~45–60 giây, router sẽ tự khởi động từ flash với phân vùng `/overlay` lưu vĩnh viễn và sáng Wi-Fi 6 cả 2 băng tần).*
+*(Đợi ~45–60 giây, router sẽ tự khởi động từ flash với phân vùng `/overlay` lưu vĩnh viễn ; Wi-Fi mặc định tắt khi build từ `files/` (bản release cũ vẫn bật)).*
 
 ### Bước 4: Cấu hình PPPoE (Viettel / VNPT / FPT)
 1. Truy cập **`http://192.168.1.1`** (user `root`, chưa có mật khẩu — nên đặt mật khẩu ngay).
