@@ -108,6 +108,23 @@ reboot
 
 ---
 
+## Sao lưu và khôi phục / Backup & Recovery
+
+> Wi-Fi mặc định **đang tắt** khi build từ `files/` hiện tại: hãy đặt mật khẩu root và mật khẩu Wi-Fi trong LuCI rồi mới bật. (Bản release cũ vẫn bật Wi-Fi với mật khẩu mặc định.)
+
+**Trước khi flash** (chạy trong bản initramfs): lưu `printenv` của U-Boot và dump các phân vùng ra máy tính.
+
+```
+for i in 0 1 2 3 8 9; do ssh root@192.168.1.1 "cat /dev/mtd${i}ro 2>/dev/null || cat /dev/mtd$i" > mtd$i.bin; done
+sha256sum mtd*.bin
+```
+
+`reservearea` (mtd9) chứa dữ liệu riêng của từng máy (EEPROM Wi-Fi, GPON SN). Không chia sẻ và không ghi dump của máy khác vào.
+
+**Khôi phục** (quy trình chưa được kiểm thử): boot initramfs qua TFTP, ghi lại `mtd3` bằng dump của chính máy đó (`mtd write mtd3.bin /dev/mtd3`), rồi đặt lại `bootcmd` theo `printenv` đã lưu.
+
+---
+
 ## Cấu trúc thư mục / Repository Layout
 - [`source/`](source/): Board DTS (`en7523-econet_vgp-42x6v1.dts` — không chứa MAC), cấu hình kernel (`kernel-6.18.64.config`), và bản vá `mt7915` WED (`mt7915-wed-ppe-check.patch`).
 - [`files/`](files/): Các script khởi tạo:
